@@ -1,0 +1,1079 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BE VOLUNTEER</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --green: #459668;
+      --green-dark: #347a54;
+      --green-light: #e8f5ee;
+    }
+    * { box-sizing: border-box; }
+    html, body, #app { height: 100%; width: 100%; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #fff; }
+    h1, h2, h3, .brand { font-family: 'Syne', sans-serif; }
+
+    .page { display: none; }
+    .page.active { display: flex; }
+
+    /* Animated background blobs */
+    .bg-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.18;
+      pointer-events: none;
+      animation: float 8s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-20px) scale(1.05); }
+    }
+
+    /* Points bar */
+    .points-bar-fill {
+      transition: width 1s cubic-bezier(.4,0,.2,1);
+      background: linear-gradient(90deg, #459668, #6abf87);
+      border-radius: 999px;
+    }
+
+    /* Card hover */
+    .hover-card {
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .hover-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(69,150,104,0.13);
+    }
+
+    /* Role badge */
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    .role-volunteer { background: var(--green-light); color: var(--green-dark); }
+    .role-captain { background: #111; color: #fff; }
+
+    /* Input styling */
+    .bv-input {
+      width: 100%;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .bv-input:focus { border-color: var(--green); }
+
+    /* Button */
+    .bv-btn {
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      font-family: 'Inter', sans-serif;
+    }
+    .bv-btn:hover { background: var(--green-dark); }
+    .bv-btn:active { transform: scale(0.98); }
+    .bv-btn:disabled { background: #aaa; cursor: not-allowed; }
+
+    .bv-btn-outline {
+      background: transparent;
+      color: var(--green);
+      border: 2px solid var(--green);
+      border-radius: 10px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .bv-btn-outline:hover { background: var(--green-light); }
+
+    .bv-btn-danger {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .bv-btn-danger:hover { background: #dc2626; }
+
+    /* Tab */
+    .admin-tab {
+      padding: 9px 22px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      color: #555;
+      transition: all 0.2s;
+    }
+    .admin-tab.active { background: var(--green); color: #fff; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #111;
+      color: #fff;
+      padding: 12px 28px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 500;
+      z-index: 9999;
+      transition: transform 0.35s cubic-bezier(.4,0,.2,1);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #f1f1f1; }
+    ::-webkit-scrollbar-thumb { background: var(--green); border-radius: 99px; }
+
+    /* Confirm overlay */
+    .confirm-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 9000;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .confirm-box {
+      background: #fff;
+      border-radius: 16px;
+      padding: 32px 28px;
+      max-width: 340px;
+      width: 90%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+      text-align: center;
+    }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 3px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Fade in */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in-up { animation: fadeInUp 0.5s ease both; }
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body>
+  <div id="app" class="h-full w-full overflow-auto relative">
+   <!-- ======================== LOGIN PAGE ======================== -->
+   <div id="page-login" class="page active flex-col items-center justify-center min-h-full relative" style="background:#fff;">
+    <div class="bg-blob" style="width:400px;height:400px;background:#459668;top:-100px;right:-100px;"></div>
+    <div class="bg-blob" style="width:300px;height:300px;background:#459668;bottom:-80px;left:-80px;animation-delay:3s;"></div>
+    <div class="relative z-10 w-full max-w-sm mx-auto px-6 fade-in-up" style="animation-delay:0.1s;">
+     <!-- Logo/Brand -->
+     <div class="text-center mb-10">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl mb-4" style="background:#459668;">
+       <svg width="32" height="32" viewbox="0 0 32 32" fill="none"><path d="M16 3L4 9v7c0 7.18 5.16 13.9 12 15.5C23.84 29.9 29 23.18 29 16V9L16 3z" fill="white" opacity="0.9" /><path d="M11 16l3.5 3.5L21 12" stroke="#459668" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+       </svg>
+      </div>
+      <h1 id="brand-title" class="brand text-3xl font-extrabold tracking-tight" style="color:#111;">BE VOLUNTEER</h1>
+      <p class="text-sm mt-2" style="color:#888;">Enter your member code to continue</p>
+     </div><!-- Member Login -->
+     <div class="bg-white rounded-2xl p-7 shadow-lg border border-gray-100 mb-4">
+      <label class="block text-sm font-semibold mb-2" style="color:#333;" for="member-code-input">Member Code</label> <input id="member-code-input" class="bv-input mb-4" type="text" placeholder="e.g. BV-2024" autocomplete="off" maxlength="20"> <button id="login-btn" class="bv-btn w-full">Sign In</button>
+      <div id="login-error" class="mt-3 text-sm text-center text-red-500 hidden">
+       Code not found. Please check and try again.
+      </div>
+     </div><!-- Admin link -->
+     <div class="text-center">
+      <button id="go-admin-btn" class="text-sm font-medium" style="color:#459668; background:none; border:none; cursor:pointer;">Admin Panel →</button>
+     </div>
+    </div>
+   </div><!-- ======================== MEMBER DASHBOARD ======================== -->
+   <div id="page-member" class="page flex-col min-h-full" style="background:#f7f9f8;">
+    <!-- Header -->
+    <header class="sticky top-0 z-50 bg-white border-b border-gray-100 shadow-sm">
+     <div class="max-w-2xl mx-auto px-5 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+       <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:#459668;">
+        <svg width="16" height="16" viewbox="0 0 32 32" fill="none"><path d="M16 3L4 9v7c0 7.18 5.16 13.9 12 15.5C23.84 29.9 29 23.18 29 16V9L16 3z" fill="white" />
+        </svg>
+       </div><span id="header-brand" class="brand font-bold text-base" style="color:#111;">BE VOLUNTEER</span>
+      </div><button id="logout-btn" class="bv-btn-outline" style="padding:6px 16px;font-size:13px;">Sign Out</button>
+     </div>
+    </header>
+    <main class="flex-1 max-w-2xl mx-auto w-full px-5 py-8">
+     <!-- Welcome Card -->
+     <div class="rounded-2xl p-7 mb-6 text-white fade-in-up" style="background:linear-gradient(135deg,#459668 0%,#2d7a4f 100%); box-shadow:0 8px 32px rgba(69,150,104,0.25);">
+      <div class="flex items-start justify-between">
+       <div>
+        <p class="text-sm opacity-80 mb-1 font-medium">Welcome back 👋</p>
+        <h2 id="member-hello-name" class="brand text-3xl font-extrabold">John Doe</h2>
+        <div class="mt-3">
+         <span id="member-role-badge" class="role-badge" style="background:rgba(255,255,255,0.2);color:#fff;font-size:11px;">VOLUNTEER</span>
+        </div>
+       </div>
+       <div class="text-right">
+        <div class="text-sm opacity-70 mb-1">
+         Member Code
+        </div>
+        <div id="member-code-display" class="font-mono font-bold text-lg opacity-90">
+         BV-001
+        </div>
+       </div>
+      </div>
+     </div><!-- Points Card -->
+     <div class="bg-white rounded-2xl p-6 mb-6 shadow-sm border border-gray-100 fade-in-up delay-1 hover-card">
+      <div class="flex items-center justify-between mb-4">
+       <h3 class="brand font-bold text-lg" style="color:#111;">Points Progress</h3>
+       <div>
+        <span id="member-points" class="text-2xl font-extrabold brand" style="color:#459668;">0</span> <span id="points-goal-label" class="text-sm ml-1" style="color:#aaa;">/ 300 pts</span>
+       </div>
+      </div><!-- Bar -->
+      <div class="w-full rounded-full" style="background:#e8f5ee;height:14px;">
+       <div id="member-points-bar" class="points-bar-fill" style="height:14px;width:0%;"></div>
+      </div>
+      <div class="flex justify-between mt-2">
+       <span class="text-xs" style="color:#aaa;">0</span> <span id="remaining-label" class="text-xs font-medium" style="color:#459668;">300 pts to salary</span> <span id="goal-max-label" class="text-xs" style="color:#aaa;">300</span>
+      </div>
+      <div id="salary-unlocked-msg" class="hidden mt-4 rounded-xl p-3 text-center font-semibold text-sm" style="background:#e8f5ee;color:#2d7a4f;">
+       🎉 Congratulations! You've unlocked your salary!
+      </div>
+     </div><!-- Attendance Card -->
+     <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 fade-in-up delay-2">
+      <h3 class="brand font-bold text-lg mb-4" style="color:#111;">Event Attendance</h3>
+      <div id="attendance-list" class="space-y-3">
+       <div class="text-sm text-center py-6" style="color:#bbb;">
+        No attendance records yet.
+       </div>
+      </div>
+     </div>
+    </main>
+   </div><!-- ======================== ADMIN LOGIN ======================== -->
+   <div id="page-admin-login" class="page flex-col items-center justify-center min-h-full" style="background:#111;">
+    <div class="relative z-10 w-full max-w-sm mx-auto px-6 fade-in-up">
+     <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl mb-4" style="background:#459668;">
+       <i data-lucide="shield" style="width:26px;height:26px;color:#fff;"></i>
+      </div>
+      <h2 class="brand text-2xl font-extrabold text-white">Admin Access</h2>
+      <p class="text-sm mt-1" style="color:#888;">Enter admin password to continue</p>
+     </div>
+     <div class="rounded-2xl p-7" style="background:#1a1a1a;border:1px solid #333;">
+      <label class="block text-sm font-semibold mb-2 text-white" for="admin-pass-input">Password</label> <input id="admin-pass-input" class="bv-input mb-4" type="password" placeholder="Admin password" style="background:#111;color:#fff;border-color:#333;"> <button id="admin-login-btn" class="bv-btn w-full">Enter Admin Panel</button>
+      <div id="admin-error" class="mt-3 text-sm text-center text-red-400 hidden">
+       Incorrect password.
+      </div>
+     </div>
+     <div class="text-center mt-4">
+      <button id="back-to-login-btn" class="text-sm" style="color:#666;background:none;border:none;cursor:pointer;">← Back to member login</button>
+     </div>
+    </div>
+   </div><!-- ======================== ADMIN PANEL ======================== -->
+   <div id="page-admin" class="page flex-col min-h-full" style="background:#f7f9f8;">
+    <!-- Admin Header -->
+    <header class="sticky top-0 z-50 border-b border-gray-100 shadow-sm" style="background:#111;">
+     <div class="max-w-4xl mx-auto px-5 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+       <i data-lucide="shield" style="width:20px;height:20px;color:#459668;"></i> <span class="brand font-bold text-base text-white">Admin Panel</span>
+      </div><button id="admin-logout-btn" class="text-sm font-medium" style="color:#888;background:none;border:none;cursor:pointer;">Sign Out</button>
+     </div>
+    </header><!-- Admin Tabs -->
+    <div class="sticky z-40 bg-white border-b border-gray-100 shadow-sm" style="top:49px;">
+     <div class="max-w-4xl mx-auto px-5 py-2 flex gap-2 overflow-x-auto">
+      <button class="admin-tab active" data-tab="members">Members</button> <button class="admin-tab" data-tab="add-member">Add Member</button> <button class="admin-tab" data-tab="points">Manage Points</button> <button class="admin-tab" data-tab="attendance">Attendance</button>
+     </div>
+    </div>
+    <main class="flex-1 max-w-4xl mx-auto w-full px-5 py-8">
+     <!-- TAB: MEMBERS -->
+     <div id="tab-members" class="admin-tab-content">
+      <h2 class="brand text-2xl font-extrabold mb-6" style="color:#111;">All Members</h2>
+      <div id="members-list" class="space-y-3">
+       <div class="text-sm text-center py-8" style="color:#bbb;">
+        No members yet. Add one in the "Add Member" tab.
+       </div>
+      </div>
+     </div><!-- TAB: ADD MEMBER -->
+     <div id="tab-add-member" class="admin-tab-content hidden">
+      <h2 class="brand text-2xl font-extrabold mb-6" style="color:#111;">Add New Member</h2>
+      <div class="bg-white rounded-2xl p-7 shadow-sm border border-gray-100 max-w-md">
+       <div class="mb-4">
+        <label class="block text-sm font-semibold mb-2" for="new-name">Full Name</label> <input id="new-name" class="bv-input" type="text" placeholder="e.g. Sara Ahmed">
+       </div>
+       <div class="mb-4">
+        <label class="block text-sm font-semibold mb-2" for="new-code">Member Code</label> <input id="new-code" class="bv-input" type="text" placeholder="e.g. BV-001" maxlength="20">
+       </div>
+       <div class="mb-6">
+        <label class="block text-sm font-semibold mb-2" for="new-role">Role</label> <select id="new-role" class="bv-input" style="cursor:pointer;"> <option value="BE VOLUNTEER">BE VOLUNTEER</option> <option value="BE CAPTAIN">BE CAPTAIN</option> </select>
+       </div><button id="add-member-btn" class="bv-btn w-full"> <span id="add-member-label">Add Member</span> </button>
+       <div id="add-member-error" class="mt-3 text-sm text-red-500 text-center hidden"></div>
+      </div>
+     </div><!-- TAB: MANAGE POINTS -->
+     <div id="tab-points" class="admin-tab-content hidden">
+      <h2 class="brand text-2xl font-extrabold mb-6" style="color:#111;">Manage Points</h2>
+      <div class="bg-white rounded-2xl p-7 shadow-sm border border-gray-100 max-w-md mb-8">
+       <div class="mb-4">
+        <label class="block text-sm font-semibold mb-2" for="points-code">Member Code</label> <input id="points-code" class="bv-input" type="text" placeholder="Enter member code" maxlength="20">
+       </div>
+       <div class="mb-4">
+        <label class="block text-sm font-semibold mb-2" for="points-amount">Points to Add/Subtract</label> <input id="points-amount" class="bv-input" type="number" placeholder="e.g. 5 or -3" step="1">
+       </div><button id="update-points-btn" class="bv-btn w-full"> <span id="update-pts-label">Update Points</span> </button>
+       <div id="points-error" class="mt-3 text-sm text-center hidden"></div>
+      </div>
+      <h3 class="brand font-bold text-lg mb-4" style="color:#111;">All Members</h3>
+      <div id="points-members-list" class="space-y-4">
+       <div class="text-sm text-center py-8" style="color:#bbb;">
+        No members yet. Add one in the "Add Member" tab.
+       </div>
+      </div>
+     </div><!-- TAB: ATTENDANCE -->
+     <div id="tab-attendance" class="admin-tab-content hidden">
+      <h2 class="brand text-2xl font-extrabold mb-6" style="color:#111;">Mark Attendance</h2>
+      <div class="bg-white rounded-2xl p-7 shadow-sm border border-gray-100 max-w-md mb-8">
+       <div class="mb-4">
+        <label class="block text-sm font-semibold mb-2" for="att-event">Event Name</label> <input id="att-event" class="bv-input" type="text" placeholder="e.g. Community Drive 2024">
+       </div>
+       <div class="mb-6">
+        <label class="block text-sm font-semibold mb-2" for="att-code">Member Code</label> <input id="att-code" class="bv-input" type="text" placeholder="Enter member code" maxlength="20">
+       </div><button id="mark-attendance-btn" class="bv-btn w-full"> <span id="mark-att-label">Mark Attendance</span> </button>
+       <div id="att-error" class="mt-3 text-sm text-center hidden"></div>
+      </div><!-- Recent Attendance -->
+      <h3 class="brand font-bold text-lg mb-4" style="color:#111;">Recent Attendance Records</h3>
+      <div id="attendance-admin-list" class="space-y-3">
+       <div class="text-sm text-center py-6" style="color:#bbb;">
+        No records yet.
+       </div>
+      </div>
+     </div>
+    </main>
+   </div><!-- Toast -->
+   <div id="toast"></div><!-- Confirm dialog -->
+   <div id="confirm-overlay" class="confirm-overlay hidden">
+    <div class="confirm-box">
+     <div class="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4" style="background:#fee2e2;">
+      <i data-lucide="trash-2" style="width:22px;height:22px;color:#ef4444;"></i>
+     </div>
+     <h3 class="brand font-bold text-lg mb-2" style="color:#111;">Remove Member?</h3>
+     <p id="confirm-text" class="text-sm mb-6" style="color:#777;">This will permanently delete this member and all their data.</p>
+     <div class="flex gap-3 justify-center">
+      <button id="confirm-cancel-btn" class="bv-btn-outline">Cancel</button> <button id="confirm-ok-btn" class="bv-btn-danger">Delete</button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+// ===================== STATE =====================
+const ADMIN_PASS = 'admin';
+const POINTS_GOAL = 300;
+
+let allMembers = [];       // type: "member" records
+let allAttendance = [];    // type: "attendance" records
+let currentMember = null;
+let confirmCallback = null;
+
+// Config state
+let appConfig = {
+  site_title: 'BE VOLUNTEER',
+  points_goal: '300'
+};
+
+// ===================== DATA SDK =====================
+const dataHandler = {
+  onDataChanged(data) {
+    allMembers = data.filter(d => d.type === 'member');
+    allAttendance = data.filter(d => d.type === 'attendance');
+
+    // Selectively update visible pages
+    const currentPage = document.querySelector('.page.active');
+    if (!currentPage) return;
+
+    if (currentPage.id === 'page-member' && currentMember) {
+      // Find updated member
+      const updated = allMembers.find(m => m.member_code === currentMember.member_code);
+      if (updated) {
+        currentMember = updated;
+        renderMemberDashboard(updated);
+      }
+    }
+    if (currentPage.id === 'page-admin') {
+      renderAdminMemberList();
+      renderPointsMembers();
+      renderAdminAttendance();
+    }
+  }
+};
+
+(async () => {
+  const result = await window.dataSdk.init(dataHandler);
+  if (!result.isOk) {
+    showToast('Failed to connect to data. Please refresh.');
+  }
+})();
+
+// ===================== ELEMENT SDK =====================
+const defaultConfig = {
+  site_title: 'BE VOLUNTEER',
+  points_goal: '300',
+  background_color: '#ffffff',
+  surface_color: '#f7f9f8',
+  text_color: '#111111',
+  primary_action_color: '#459668',
+  secondary_text_color: '#888888',
+  font_family: 'Syne',
+  font_size: 16
+};
+
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => {
+    appConfig = { ...appConfig, ...config };
+    const title = config.site_title || defaultConfig.site_title;
+    const goal = parseInt(config.points_goal) || POINTS_GOAL;
+
+    // Update brand text
+    const brandEls = document.querySelectorAll('.brand-text-update');
+    brandEls.forEach(el => el.textContent = title);
+    document.getElementById('brand-title').textContent = title;
+    document.getElementById('header-brand').textContent = title;
+
+    // Update goal labels
+    document.getElementById('points-goal-label').textContent = `/ ${goal} pts`;
+    document.getElementById('goal-max-label').textContent = `${goal}`;
+    document.getElementById('remaining-label').textContent = `${goal} pts to salary`;
+
+    // Colors
+    const green = config.primary_action_color || defaultConfig.primary_action_color;
+    document.documentElement.style.setProperty('--green', green);
+    document.body.style.background = config.background_color || defaultConfig.background_color;
+    document.getElementById('page-member').style.background = config.surface_color || defaultConfig.surface_color;
+    document.getElementById('page-admin').style.background = config.surface_color || defaultConfig.surface_color;
+
+    // Font
+    const font = config.font_family || defaultConfig.font_family;
+    const fontSize = config.font_size || defaultConfig.font_size;
+    document.querySelectorAll('.brand').forEach(el => {
+      el.style.fontFamily = `${font}, Syne, sans-serif`;
+    });
+    document.body.style.fontSize = `${fontSize}px`;
+
+    // If on member page, re-render bar with new goal
+    if (currentMember) renderMemberDashboard(currentMember);
+  },
+  mapToCapabilities: (config) => ({
+    recolorables: [
+      {
+        get: () => config.background_color || defaultConfig.background_color,
+        set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }
+      },
+      {
+        get: () => config.surface_color || defaultConfig.surface_color,
+        set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }
+      },
+      {
+        get: () => config.text_color || defaultConfig.text_color,
+        set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+      },
+      {
+        get: () => config.primary_action_color || defaultConfig.primary_action_color,
+        set: (v) => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); }
+      },
+      {
+        get: () => config.secondary_text_color || defaultConfig.secondary_text_color,
+        set: (v) => { config.secondary_text_color = v; window.elementSdk.setConfig({ secondary_text_color: v }); }
+      }
+    ],
+    borderables: [],
+    fontEditable: {
+      get: () => config.font_family || defaultConfig.font_family,
+      set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+    },
+    fontSizeable: {
+      get: () => config.font_size || defaultConfig.font_size,
+      set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+    }
+  }),
+  mapToEditPanelValues: (config) => new Map([
+    ['site_title', config.site_title || defaultConfig.site_title],
+    ['points_goal', config.points_goal || defaultConfig.points_goal]
+  ])
+});
+
+// ===================== NAVIGATION =====================
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ===================== TOAST =====================
+let toastTimeout;
+function showToast(msg, duration = 3000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// ===================== CONFIRM DIALOG =====================
+function showConfirm(text, cb) {
+  document.getElementById('confirm-text').textContent = text;
+  document.getElementById('confirm-overlay').classList.remove('hidden');
+  confirmCallback = cb;
+}
+document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+  document.getElementById('confirm-overlay').classList.add('hidden');
+  confirmCallback = null;
+});
+document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+  document.getElementById('confirm-overlay').classList.add('hidden');
+  if (confirmCallback) confirmCallback();
+  confirmCallback = null;
+});
+
+// ===================== MEMBER LOGIN =====================
+document.getElementById('login-btn').addEventListener('click', () => {
+  const code = document.getElementById('member-code-input').value.trim();
+  const error = document.getElementById('login-error');
+  if (!code) { error.classList.remove('hidden'); error.textContent = 'Please enter your member code.'; return; }
+  const found = allMembers.find(m => m.member_code === code);
+  if (!found) { error.classList.remove('hidden'); return; }
+  error.classList.add('hidden');
+  currentMember = found;
+  renderMemberDashboard(found);
+  showPage('page-member');
+  document.getElementById('member-code-input').value = '';
+});
+document.getElementById('member-code-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('login-btn').click();
+});
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  currentMember = null;
+  showPage('page-login');
+});
+
+document.getElementById('go-admin-btn').addEventListener('click', () => showPage('page-admin-login'));
+document.getElementById('back-to-login-btn').addEventListener('click', () => showPage('page-login'));
+
+// ===================== RENDER MEMBER DASHBOARD =====================
+function renderMemberDashboard(member) {
+  const goal = parseInt(appConfig.points_goal) || POINTS_GOAL;
+  const pts = member.points || 0;
+  const pct = Math.min((pts / goal) * 100, 100);
+
+  document.getElementById('member-hello-name').textContent = member.name || 'Member';
+  document.getElementById('member-code-display').textContent = member.member_code || '';
+
+  // Role badge
+  const badge = document.getElementById('member-role-badge');
+  badge.textContent = member.role || 'BE VOLUNTEER';
+  badge.style.background = 'rgba(255,255,255,0.2)';
+  badge.style.color = '#fff';
+
+  document.getElementById('member-points').textContent = pts;
+  document.getElementById('points-goal-label').textContent = `/ ${goal} pts`;
+  document.getElementById('goal-max-label').textContent = `${goal}`;
+
+  // Bar (trigger CSS transition)
+  const bar = document.getElementById('member-points-bar');
+  requestAnimationFrame(() => { bar.style.width = pct + '%'; });
+
+  const remaining = Math.max(goal - pts, 0);
+  const remLabel = document.getElementById('remaining-label');
+  if (pts >= goal) {
+    remLabel.textContent = '🎉 Salary unlocked!';
+    document.getElementById('salary-unlocked-msg').classList.remove('hidden');
+  } else {
+    remLabel.textContent = `${remaining} pts to salary`;
+    document.getElementById('salary-unlocked-msg').classList.add('hidden');
+  }
+
+  // Attendance for this member
+  const memberAtt = allAttendance.filter(a => a.member_code_ref === member.member_code);
+  const attList = document.getElementById('attendance-list');
+  if (memberAtt.length === 0) {
+    attList.innerHTML = '<div class="text-sm text-center py-6" style="color:#bbb;">No attendance records yet.</div>';
+  } else {
+    // Use selective updates
+    const existing = new Map([...attList.querySelectorAll('[data-att-id]')].map(el => [el.dataset.attId, el]));
+    memberAtt.forEach(att => {
+      if (!existing.has(att.__backendId)) {
+        const el = createAttendanceEl(att);
+        attList.appendChild(el);
+      }
+      existing.delete(att.__backendId);
+    });
+    existing.forEach(el => el.remove());
+    // Remove placeholder
+    const placeholder = attList.querySelector('.text-center');
+    if (placeholder && memberAtt.length > 0) placeholder.remove();
+  }
+}
+
+function createAttendanceEl(att) {
+  const el = document.createElement('div');
+  el.dataset.attId = att.__backendId;
+  el.className = 'flex items-center gap-3 p-3 rounded-xl border border-gray-100 bg-white';
+  el.innerHTML = `
+    <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:#e8f5ee;">
+      <i data-lucide="calendar-check" style="width:18px;height:18px;color:#459668;"></i>
+    </div>
+    <div class="flex-1 min-w-0">
+      <div class="font-semibold text-sm truncate" style="color:#111;">${escHtml(att.event_name || 'Event')}</div>
+      <div class="text-xs mt-0.5" style="color:#aaa;">${att.date ? new Date(att.date).toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'}) : ''}</div>
+    </div>
+    <div class="text-xs font-semibold px-2 py-1 rounded-full" style="background:#e8f5ee;color:#459668;">Attended</div>
+  `;
+  return el;
+}
+
+// ===================== ADMIN LOGIN =====================
+document.getElementById('admin-login-btn').addEventListener('click', () => {
+  const pass = document.getElementById('admin-pass-input').value;
+  if (pass === ADMIN_PASS) {
+    document.getElementById('admin-error').classList.add('hidden');
+    document.getElementById('admin-pass-input').value = '';
+    showPage('page-admin');
+    renderAdminMemberList();
+    renderPointsMembers();
+    renderAdminAttendance();
+    lucide.createIcons();
+  } else {
+    document.getElementById('admin-error').classList.remove('hidden');
+  }
+});
+document.getElementById('admin-pass-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('admin-login-btn').click();
+});
+document.getElementById('admin-logout-btn').addEventListener('click', () => showPage('page-login'));
+
+// ===================== ADMIN TABS =====================
+document.querySelectorAll('.admin-tab[data-tab]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.admin-tab[data-tab]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.add('hidden'));
+    document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+    if (btn.dataset.tab === 'points') {
+      renderPointsMembers();
+      lucide.createIcons();
+    }
+  });
+});
+
+// ===================== ADD MEMBER =====================
+document.getElementById('add-member-btn').addEventListener('click', async () => {
+  const name = document.getElementById('new-name').value.trim();
+  const code = document.getElementById('new-code').value.trim();
+  const role = document.getElementById('new-role').value;
+  const errEl = document.getElementById('add-member-error');
+  const btn = document.getElementById('add-member-btn');
+  const lbl = document.getElementById('add-member-label');
+
+  if (!name || !code) {
+    errEl.textContent = 'Please fill in all fields.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  const exists = allMembers.find(m => m.member_code === code);
+  if (exists) {
+    errEl.textContent = 'A member with this code already exists.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (allMembers.length >= 999) {
+    errEl.textContent = 'Member limit (999) reached. Please remove a member first.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  errEl.classList.add('hidden');
+
+  btn.disabled = true;
+  lbl.innerHTML = '<span class="spinner"></span>';
+  const result = await window.dataSdk.create({ type: 'member', name, member_code: code, role, points: 0 });
+  btn.disabled = false;
+  lbl.textContent = 'Add Member';
+
+  if (result.isOk) {
+    document.getElementById('new-name').value = '';
+    document.getElementById('new-code').value = '';
+    showToast(`Member "${name}" added successfully!`);
+    renderAdminMemberList();
+    lucide.createIcons();
+  } else {
+    errEl.textContent = 'Failed to add member. Please try again.';
+    errEl.classList.remove('hidden');
+  }
+});
+
+// ===================== ADMIN: RENDER MEMBERS =====================
+function renderAdminMemberList() {
+  const container = document.getElementById('members-list');
+  if (allMembers.length === 0) {
+    container.innerHTML = '<div class="text-sm text-center py-8" style="color:#bbb;">No members yet. Add one in the "Add Member" tab.</div>';
+    return;
+  }
+  const existing = new Map([...container.querySelectorAll('[data-member-id]')].map(el => [el.dataset.memberId, el]));
+  allMembers.forEach(m => {
+    if (existing.has(m.__backendId)) {
+      updateMemberEl(existing.get(m.__backendId), m);
+      existing.delete(m.__backendId);
+    } else {
+      const el = createMemberEl(m);
+      container.appendChild(el);
+      // Remove placeholder
+      const placeholder = container.querySelector('.text-center');
+      if (placeholder) placeholder.remove();
+    }
+  });
+  existing.forEach(el => el.remove());
+}
+
+function createMemberEl(m) {
+  const el = document.createElement('div');
+  el.dataset.memberId = m.__backendId;
+  el.className = 'bg-white rounded-2xl p-5 border border-gray-100 shadow-sm hover-card flex items-center gap-4';
+  el.innerHTML = memberElHTML(m);
+  // Bind delete
+  el.querySelector('.delete-member-btn').addEventListener('click', () => {
+    showConfirm(`Remove "${m.name}" (${m.member_code})? This cannot be undone.`, async () => {
+      const r = await window.dataSdk.delete(m);
+      if (r.isOk) { showToast('Member removed.'); }
+      else { showToast('Failed to remove member.'); }
+    });
+  });
+  return el;
+}
+
+function updateMemberEl(el, m) {
+  const nameEl = el.querySelector('.member-name');
+  const codeEl = el.querySelector('.member-code-tag');
+  const roleEl = el.querySelector('.member-role-tag');
+  const ptsEl = el.querySelector('.member-pts');
+  const barEl = el.querySelector('.member-bar');
+  const goal = parseInt(appConfig.points_goal) || POINTS_GOAL;
+  const pct = Math.min(((m.points || 0) / goal) * 100, 100);
+  if (nameEl) nameEl.textContent = m.name;
+  if (codeEl) codeEl.textContent = m.member_code;
+  if (roleEl) { roleEl.textContent = m.role; roleEl.className = 'member-role-tag role-badge ' + (m.role === 'BE CAPTAIN' ? 'role-captain' : 'role-volunteer'); }
+  if (ptsEl) ptsEl.textContent = (m.points || 0) + ' pts';
+  if (barEl) barEl.style.width = pct + '%';
+}
+
+function memberElHTML(m) {
+  const goal = parseInt(appConfig.points_goal) || POINTS_GOAL;
+  const pts = m.points || 0;
+  const pct = Math.min((pts / goal) * 100, 100);
+  return `
+    <div class="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-lg flex-shrink-0 text-white" style="background:#459668;">
+      ${escHtml((m.name || '?')[0].toUpperCase())}
+    </div>
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center gap-2 flex-wrap mb-1">
+        <span class="member-name font-bold" style="color:#111;">${escHtml(m.name)}</span>
+        <span class="member-code-tag font-mono text-xs px-2 py-0.5 rounded" style="background:#f3f4f6;color:#555;">${escHtml(m.member_code)}</span>
+        <span class="member-role-tag role-badge ${m.role === 'BE CAPTAIN' ? 'role-captain' : 'role-volunteer'}">${escHtml(m.role)}</span>
+      </div>
+      <div class="flex items-center gap-2 mt-2">
+        <div class="flex-1 rounded-full" style="background:#e8f5ee;height:7px;">
+          <div class="member-bar points-bar-fill" style="height:7px;width:${pct}%;"></div>
+        </div>
+        <span class="member-pts text-xs font-semibold" style="color:#459668;white-space:nowrap;">${pts} pts</span>
+      </div>
+    </div>
+    <button class="delete-member-btn flex-shrink-0" style="background:none;border:none;cursor:pointer;color:#ccc;padding:4px;" title="Remove member">
+      <i data-lucide="trash-2" style="width:18px;height:18px;"></i>
+    </button>
+  `;
+}
+
+// ===================== MANUAL POINTS UPDATE =====================
+document.getElementById('update-points-btn').addEventListener('click', async () => {
+  const code = document.getElementById('points-code').value.trim();
+  const amount = parseInt(document.getElementById('points-amount').value) || 0;
+  const errEl = document.getElementById('points-error');
+  const btn = document.getElementById('update-points-btn');
+  const lbl = document.getElementById('update-pts-label');
+
+  if (!code) {
+    errEl.textContent = 'Please enter member code.';
+    errEl.style.color = '#ef4444';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (amount === 0) {
+    errEl.textContent = 'Please enter points amount (positive to add, negative to subtract).';
+    errEl.style.color = '#f59e0b';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const member = allMembers.find(m => m.member_code === code);
+  if (!member) {
+    errEl.textContent = 'Member not found. Check the code.';
+    errEl.style.color = '#ef4444';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  errEl.classList.add('hidden');
+
+  btn.disabled = true;
+  lbl.innerHTML = '<span class="spinner"></span>';
+
+  const newPoints = Math.max(0, (member.points || 0) + amount);
+  const updated = {
+    __backendId: member.__backendId,
+    type: member.type,
+    member_code: member.member_code,
+    name: member.name,
+    role: member.role,
+    points: newPoints
+  };
+
+  const result = await window.dataSdk.update(updated);
+  btn.disabled = false;
+  lbl.textContent = 'Update Points';
+
+  if (result.isOk) {
+    errEl.textContent = `✓ ${member.name} now has ${newPoints} points (${amount > 0 ? '+' : ''}${amount})`;
+    errEl.style.color = '#459668';
+    errEl.classList.remove('hidden');
+    document.getElementById('points-code').value = '';
+    document.getElementById('points-amount').value = '';
+    showToast(`${member.name}: ${newPoints} pts`);
+    renderPointsMembers();
+    lucide.createIcons();
+  } else {
+    errEl.textContent = 'Failed to update points. Try again.';
+    errEl.style.color = '#ef4444';
+    errEl.classList.remove('hidden');
+  }
+});
+
+// ===================== RENDER POINTS MEMBERS LIST =====================
+function renderPointsMembers() {
+  const container = document.getElementById('points-members-list');
+  if (allMembers.length === 0) {
+    container.innerHTML = '<div class="text-sm text-center py-8" style="color:#bbb;">No members yet. Add one in the "Add Member" tab.</div>';
+    return;
+  }
+  const existing = new Map([...container.querySelectorAll('[data-points-member-id]')].map(el => [el.dataset.pointsMemberId, el]));
+  allMembers.forEach(m => {
+    if (existing.has(m.__backendId)) {
+      updatePointsEl(existing.get(m.__backendId), m);
+      existing.delete(m.__backendId);
+    } else {
+      const el = createPointsEl(m);
+      container.appendChild(el);
+      const placeholder = container.querySelector('.text-center');
+      if (placeholder) placeholder.remove();
+    }
+  });
+  existing.forEach(el => el.remove());
+}
+
+function createPointsEl(m) {
+  const goal = parseInt(appConfig.points_goal) || POINTS_GOAL;
+  const pts = m.points || 0;
+  const pct = Math.min((pts / goal) * 100, 100);
+  
+  const el = document.createElement('div');
+  el.dataset.pointsMemberId = m.__backendId;
+  el.className = 'bg-white rounded-2xl p-6 border border-gray-100 shadow-sm';
+  el.innerHTML = `
+    <div class="flex items-center gap-4">
+      <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg flex-shrink-0 text-white" style="background:#459668;">
+        ${escHtml((m.name || '?')[0].toUpperCase())}
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 mb-1">
+          <span class="font-bold" style="color:#111;">${escHtml(m.name)}</span>
+          <span class="font-mono text-xs px-2 py-0.5 rounded" style="background:#f3f4f6;color:#555;">${escHtml(m.member_code)}</span>
+        </div>
+        <div class="flex items-center gap-2 mt-2">
+          <div class="flex-1 rounded-full" style="background:#e8f5ee;height:8px;">
+            <div class="points-bar-fill" style="height:8px;width:${pct}%;"></div>
+          </div>
+          <span class="text-sm font-semibold" style="color:#459668;white-space:nowrap;">${pts}/${goal}</span>
+        </div>
+      </div>
+    </div>
+  `;
+  
+  return el;
+}
+
+function updatePointsEl(el, m) {
+  const goal = parseInt(appConfig.points_goal) || POINTS_GOAL;
+  const pts = m.points || 0;
+  const pct = Math.min((pts / goal) * 100, 100);
+  
+  el.querySelector('.points-bar-fill').style.width = pct + '%';
+  const ptsDisplay = el.querySelector('[style*="white-space"]');
+  if (ptsDisplay) ptsDisplay.textContent = `${pts}/${goal}`;
+}
+
+// ===================== ATTENDANCE =====================
+document.getElementById('mark-attendance-btn').addEventListener('click', async () => {
+  const event = document.getElementById('att-event').value.trim();
+  const code = document.getElementById('att-code').value.trim();
+  const errEl = document.getElementById('att-error');
+  const btn = document.getElementById('mark-attendance-btn');
+  const lbl = document.getElementById('mark-att-label');
+
+  if (!event || !code) {
+    errEl.textContent = 'Please fill in event name and member code.';
+    errEl.style.color = '#ef4444';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  const member = allMembers.find(m => m.member_code === code);
+  if (!member) {
+    errEl.textContent = 'Member not found. Check the code.';
+    errEl.style.color = '#ef4444';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  // Check duplicate
+  const dup = allAttendance.find(a => a.member_code_ref === code && a.event_name === event);
+  if (dup) {
+    errEl.textContent = 'Attendance already marked for this member at this event.';
+    errEl.style.color = '#f59e0b';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  if (allAttendance.length >= 999) {
+    errEl.textContent = 'Attendance record limit reached.';
+    errEl.style.color = '#ef4444';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  errEl.classList.add('hidden');
+
+  btn.disabled = true;
+  lbl.innerHTML = '<span class="spinner"></span>';
+
+  const result = await window.dataSdk.create({
+    type: 'attendance',
+    event_name: event,
+    member_code_ref: code,
+    attended: true,
+    date: new Date().toISOString()
+  });
+  btn.disabled = false;
+  lbl.textContent = 'Mark Attendance';
+
+  if (result.isOk) {
+    // Auto-increment member points by 1
+    const updatedMember = {
+      __backendId: member.__backendId,
+      type: member.type,
+      member_code: member.member_code,
+      name: member.name,
+      role: member.role,
+      points: (member.points || 0) + 1
+    };
+    const updateResult = await window.dataSdk.update(updatedMember);
+    
+    errEl.textContent = `✓ Attendance marked for "${member.name}" at "${event}". Points +1`;
+    errEl.style.color = '#459668';
+    errEl.classList.remove('hidden');
+    document.getElementById('att-event').value = '';
+    document.getElementById('att-code').value = '';
+    showToast(`Attendance marked for ${member.name}! +1 point`);
+    renderAdminAttendance();
+    lucide.createIcons();
+  } else {
+    errEl.textContent = 'Failed to mark attendance. Try again.';
+    errEl.style.color = '#ef4444';
+    errEl.classList.remove('hidden');
+  }
+});
+
+function renderAdminAttendance() {
+  const container = document.getElementById('attendance-admin-list');
+  if (allAttendance.length === 0) {
+    container.innerHTML = '<div class="text-sm text-center py-6" style="color:#bbb;">No records yet.</div>';
+    return;
+  }
+  const sorted = [...allAttendance].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 20);
+  const existing = new Map([...container.querySelectorAll('[data-att-admin-id]')].map(el => [el.dataset.attAdminId, el]));
+  sorted.forEach(att => {
+    if (!existing.has(att.__backendId)) {
+      const el = createAdminAttEl(att);
+      container.appendChild(el);
+      const placeholder = container.querySelector('.text-center');
+      if (placeholder) placeholder.remove();
+    }
+    existing.delete(att.__backendId);
+  });
+  existing.forEach(el => el.remove());
+}
+
+function createAdminAttEl(att) {
+  const el = document.createElement('div');
+  el.dataset.attAdminId = att.__backendId;
+  el.className = 'flex items-center gap-3 bg-white p-4 rounded-xl border border-gray-100 shadow-sm';
+  const member = allMembers.find(m => m.member_code === att.member_code_ref);
+  el.innerHTML = `
+    <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style="background:#e8f5ee;">
+      <i data-lucide="user-check" style="width:17px;height:17px;color:#459668;"></i>
+    </div>
+    <div class="flex-1 min-w-0">
+      <div class="font-semibold text-sm" style="color:#111;">${escHtml(member ? member.name : att.member_code_ref)}</div>
+      <div class="text-xs mt-0.5" style="color:#aaa;">${escHtml(att.event_name)} · ${att.date ? new Date(att.date).toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'}) : ''}</div>
+    </div>
+  `;
+  return el;
+}
+
+// ===================== UTILS =====================
+function escHtml(str) {
+  if (!str && str !== 0) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ===================== INIT ICONS =====================
+lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9dc8780712c622bf',t:'MTc3MzU0NTczNC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
